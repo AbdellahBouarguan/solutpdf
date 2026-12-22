@@ -289,7 +289,9 @@ class PaddleOcrEngine(
         for (i in 1 until 4) if (probs[i] > probs[best]) best = i
         if (best == 0) return 0
         val sorted = probs.sortedDescending()
-        if (sorted[0] - sorted[1] < 0.08f) return 0 // too unsure, keep as is
+        // Sparse or noisy pages (e.g. a mostly blank Arabic scan) can get a confident-looking but
+        // wrong label, so only rotate when the classifier is clearly sure: >= 0.80 and margin >= 0.20.
+        if (sorted[0] < 0.80f || sorted[0] - sorted[1] < 0.20f) return 0
         // label = CW rotation of the page image -> rotate CW by (360 - label) to make it upright
         return ((4 - best) % 4) * 90
     }

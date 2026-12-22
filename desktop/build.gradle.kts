@@ -66,7 +66,8 @@ compose.desktop {
             description = "Local PDF OCR: searchable PDF, TXT, and area extraction"
             vendor = "Abdellah Bouarguan"
             copyright = "© 2026 Abdellah Bouarguan. Apache-2.0"
-            includeAllModules = true
+            // Trimmed runtime: enough for Compose Desktop, PDFBox and ONNX Runtime (keeps downloads smaller)
+            modules("java.desktop", "java.logging", "java.xml", "java.naming", "jdk.unsupported", "jdk.crypto.ec")
             licenseFile.set(rootProject.file("LICENSE"))
             linux {
                 menuGroup = "Office"

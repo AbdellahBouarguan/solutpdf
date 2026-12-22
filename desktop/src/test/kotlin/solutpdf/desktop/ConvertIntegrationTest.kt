@@ -95,10 +95,18 @@ class ConvertIntegrationTest {
         val src = File(fixtures, "scan_ar.pdf")
         if (!src.isFile || !h.models.supports(OcrLanguage.ARABIC)) return
         val o = out("scan_ar.txt")
-        Converter.convert(src, o, ConvertOptions(OutputKind.TXT, OcrLanguage.ARABIC), h.models, threads = 2)
+        val report = Converter.convert(src, o, ConvertOptions(OutputKind.TXT, OcrLanguage.ARABIC), h.models, threads = 2)
         val text = o.readText()
+        // The page-orientation classifier must NOT rotate this sparse upright page.
+        assertTrue(report.pages[0].meanConfidence > 0.85f, "Arabic page confidence dropped: ${report.pages[0]} notes=${report.pages[0].notes}\n$text")
         assertTrue(text.contains("وثيقة تجريبية"), "Arabic logical order wrong:\n$text")
         assertTrue(text.contains("الحروف"), "Arabic last word of title missing:\n$text")
+        assertTrue(text.contains("يجب أن يعمل"), "Arabic second line garbled:\n$text")
+        assertTrue(text.contains("الملفات الممسوحة"), "Arabic third line missing:\n$text")
+        val iTitle = text.indexOf("وثيقة تجريبية")
+        val iSecond = text.indexOf("يجب أن يعمل")
+        val iThird = text.indexOf("الملفات الممسوحة")
+        assertTrue(iTitle in 0 until iSecond && iSecond < iThird, "Arabic reading order wrong:\n$text")
     }
 
     @Test
