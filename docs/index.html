@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SolutPDF — local, offline PDF OCR for Android, Windows and Linux</title>
+<meta name="description" content="Turn hard scanned PDFs into text or searchable PDFs, fully offline. Android, Windows and Linux. Free and open source (Apache-2.0).">
+<meta property="og:title" content="SolutPDF — local, offline PDF OCR">
+<meta property="og:description" content="Scanned PDF → TXT, searchable PDF, or select an area for text. 100% on-device.">
+<meta property="og:image" content="https://abdellahbouarguan.github.io/solutpdf/screenshots/android-result.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 108 108'%3E%3Crect width='108' height='108' rx='22' fill='%230F6E5C'/%3E%3Cpath d='M36 26h26l12 12v44H36z' fill='%23fff'/%3E%3Cpath d='M42 44h26v8H42zM42 58h26v3.5H42zM42 65h26v3.5H42zM42 72h18v3.5H42z' fill='%230F6E5C'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --paper:#F6F4EF; --panel:#FFFFFF; --ink:#1B2430; --muted:#5B6B7C;
+    --accent:#0F6E5C; --accent-dark:#0B5547; --line:#E3DED3; --stage:#E9E5DC; --warn:#8A5A00;
+    --radius:16px; --max:1080px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--paper);color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent-dark)}
+  .wrap{max-width:var(--max);margin:0 auto;padding:0 20px}
+  header{position:sticky;top:0;z-index:10;background:rgba(246,244,239,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  header .wrap{display:flex;align-items:center;gap:18px;height:60px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.02em;color:var(--ink);text-decoration:none}
+  .brand svg{width:30px;height:30px;border-radius:8px}
+  nav{margin-left:auto;display:flex;gap:18px;flex-wrap:wrap}
+  nav a{color:var(--muted);text-decoration:none;font-size:14px;font-weight:600}
+  nav a:hover{color:var(--ink)}
+  @media(max-width:720px){nav{display:none}}
+  .hero{padding:54px 0 30px}
+  .hero .wrap{display:grid;grid-template-columns:1.15fr .85fr;gap:36px;align-items:center}
+  @media(max-width:860px){.hero .wrap{grid-template-columns:1fr}.hero .shot{order:-1}}
+  .kicker{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-dark);background:#DDEDE7;border-radius:999px;padding:5px 12px;margin-bottom:14px}
+  h1{font-size:clamp(32px,5vw,52px);line-height:1.06;letter-spacing:-.03em;margin:0 0 16px}
+  .lead{font-size:18px;color:var(--muted);margin:0 0 24px;max-width:560px}
+  .cta{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border-radius:12px;font-weight:700;font-size:15px;text-decoration:none;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);transition:transform .08s ease, box-shadow .08s ease}
+  .btn:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(27,36,48,.08)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{background:var(--accent-dark)}
+  .btn small{font-weight:500;opacity:.75;font-size:12px}
+  .meta{font-size:13px;color:var(--muted)}
+  .meta a{font-weight:600}
+  .shot{display:flex;justify-content:center;gap:14px;align-items:flex-end}
+  .shot img{width:min(240px,46%);border-radius:22px;box-shadow:0 24px 50px rgba(27,36,48,.20);border:1px solid rgba(0,0,0,.06);background:#fff}
+  .shot img.back{width:min(210px,40%);transform:translateY(14px) rotate(-2deg)}
+  section{padding:46px 0}
+  section h2{font-size:clamp(24px,3.2vw,34px);letter-spacing:-.02em;margin:0 0 8px}
+  section .sub{color:var(--muted);margin:0 0 26px;max-width:680px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+  @media(max-width:820px){.grid3,.grid2{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+  .card h3{margin:0 0 6px;font-size:18px}
+  .card p{margin:0;color:var(--muted);font-size:14.5px}
+  .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-dark);margin-bottom:8px}
+  .gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;align-items:start}
+  .gallery figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px;text-align:center}
+  .gallery img{width:100%;border-radius:10px;display:block}
+  .gallery figcaption{font-size:13px;color:var(--muted);padding:8px 4px 2px}
+  @media(max-width:860px){.gallery{grid-template-columns:repeat(2,1fr)}}
+  .wide{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px}
+  .wide img{width:100%;border-radius:10px;display:block}
+  .wide figcaption{font-size:13px;color:var(--muted);padding:8px 4px 2px;text-align:center}
+  ul.checks{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:10px 24px}
+  ul.checks li{padding-left:28px;position:relative;font-size:15px}
+  ul.checks li::before{content:"";position:absolute;left:0;top:3px;width:18px;height:18px;border-radius:50%;background:#DDEDE7 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%230F6E5C' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat}
+  @media(max-width:720px){ul.checks{grid-template-columns:1fr}}
+  ol.steps{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;gap:10px}
+  ol.steps li{counter-increment:s;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 16px 13px 54px;position:relative;font-size:14.5px}
+  ol.steps li::before{content:counter(s);position:absolute;left:14px;top:11px;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;font-weight:800;font-size:13px;display:grid;place-items:center}
+  ol.steps b{color:var(--ink)}
+  ol.steps span{color:var(--muted)}
+  table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;font-size:14.5px}
+  th,td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  tr:last-child td{border-bottom:none}
+  code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  code{background:#ECE8DF;border-radius:5px;padding:1px 5px;font-size:.9em}
+  pre{background:#1B2430;color:#E8EEF3;padding:16px 18px;border-radius:12px;overflow:auto;font-size:13px;line-height:1.55}
+  .note{background:#FFF6E5;border:1px solid #F0D9A8;color:#6B4A08;border-radius:12px;padding:12px 16px;font-size:14px}
+  .dl td:first-child{font-weight:700}
+  .dl a{font-weight:700}
+  footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);font-size:13.5px}
+  footer .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+  .pill{display:inline-block;background:var(--stage);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;color:var(--ink);margin-right:6px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="#top">
+      <svg viewBox="0 0 108 108" aria-hidden="true"><rect width="108" height="108" rx="22" fill="#0F6E5C"/><path d="M36 26h26l12 12v44H36z" fill="#fff"/><path d="M42 44h26v8H42zM42 58h26v3.5H42zM42 65h26v3.5H42zM42 72h18v3.5H42z" fill="#0F6E5C"/></svg>
+      SolutPDF
+    </a>
+    <nav>
+      <a href="#features">Features</a>
+      <a href="#screenshots">Screenshots</a>
+      <a href="#how">How it works</a>
+      <a href="#download">Download</a>
+      <a href="#build">Build</a>
+      <a href="https://github.com/AbdellahBouarguan/solutpdf">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <div class="hero">
+    <div class="wrap">
+      <div>
+        <span class="kicker">v0.1.0 · Apache-2.0 · 100% on-device</span>
+        <h1>Turn hard scanned PDFs into text. Offline.</h1>
+        <p class="lead">SolutPDF reads image-only scans on your phone or computer — skew, noise, two columns, French accents, Arabic, even upside-down pages — and gives you plain text, a searchable PDF, or just the text inside a rectangle you select.</p>
+        <div class="cta">
+          <a class="btn primary" href="https://github.com/AbdellahBouarguan/solutpdf/releases/latest/download/SolutPDF-android-arm64.apk">Android APK <small>arm64 · ~101 MB</small></a>
+          <a class="btn" href="https://github.com/AbdellahBouarguan/solutpdf/releases/latest/download/SolutPDF-windows-x64.zip">Windows x64 <small>zip</small></a>
+          <a class="btn" href="https://github.com/AbdellahBouarguan/solutpdf/releases/latest/download/SolutPDF-linux-x64.deb">Linux .deb</a>
+          <a class="btn" href="https://github.com/AbdellahBouarguan/solutpdf/releases/latest/download/SolutPDF-linux-x64.zip">Linux zip</a>
+        </div>
+        <p class="meta">Also on the <a href="https://github.com/AbdellahBouarguan/solutpdf/releases/latest">latest release page</a> · checksums in <a href="https://github.com/AbdellahBouarguan/solutpdf/releases/latest/download/SHA256SUMS.txt">SHA256SUMS.txt</a> · source on <a href="https://github.com/AbdellahBouarguan/solutpdf">GitHub</a></p>
+      </div>
+      <div class="shot">
+        <img class="back" src="screenshots/android-area.png" alt="Selecting an area of an Arabic page and extracting its text">
+        <img src="screenshots/android-result.png" alt="SolutPDF on Android: OCR result and text preview">
+      </div>
+    </div>
+  </div>
+
+  <section id="features">
+    <div class="wrap">
+      <h2>Three ways to get text out of a PDF</h2>
+      <p class="sub">Simple on purpose: open a PDF, pick an action, done. No account, no upload, no queue on someone else's server.</p>
+      <div class="grid3">
+        <div class="card">
+          <span class="tag">Plain text</span>
+          <h3>Whole PDF → TXT</h3>
+          <p>Pages that already have a real text layer are copied as-is in milliseconds. Scanned pages are rendered and OCR'd locally, page by page, with confidence per page.</p>
+        </div>
+        <div class="card">
+          <span class="tag">Keep the original</span>
+          <h3>Whole PDF → searchable PDF</h3>
+          <p>The original pages are never re-encoded. An invisible text layer is placed under every recognised line, positioned exactly for 0/90/180/270° pages so you can search and copy inside the PDF.</p>
+        </div>
+        <div class="card">
+          <span class="tag">Just one part</span>
+          <h3>Select area → text</h3>
+          <p>Drag a rectangle around a paragraph, an invoice total or a caption. Only that region is OCR'd at high resolution, then copy it or share it.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="hard" style="padding-top:10px">
+    <div class="wrap">
+      <h2>Built for the awkward ones</h2>
+      <p class="sub">SolutPDF borrows its pipeline from pdfmux, OCRmyPDF, PaddleOCR, MinerU and Docling.</p>
+      <ul class="checks">
+        <li><b>Skewed &amp; noisy scans</b> — detector works on skewed lines, boxes follow the real text angle</li>
+        <li><b>Two-column layouts</b> — recursive XY-cut reads each column top to bottom, titles first</li>
+        <li><b>Sideways &amp; upside-down pages</b> — page orientation classifier (0/90/180/270) fixes them before OCR</li>
+        <li><b>Weak pages are retried, never dropped</b> — low-confidence pages are retried at higher resolution, then flagged for review</li>
+        <li><b>French, English, Arabic, CJK/50+</b> — PP-OCRv6 &amp; PP-OCRv5 mobile recognition models; Arabic is reordered to logical text</li>
+        <li><b>Real text is not re-OCR'd</b> — a per-page audit skips pages that already contain usable text</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="screenshots" style="padding-top:10px">
+    <div class="wrap">
+      <h2>Screenshots</h2>
+      <p class="sub">Taken on a Xiaomi Redmi 14C (Android 16) and on Linux with the real release build.</p>
+      <div class="gallery">
+        <figure><img src="screenshots/android-home.png" alt="SolutPDF home"><figcaption>Home — open a PDF or share one to SolutPDF</figcaption></figure>
+        <figure><img src="screenshots/android-actions.png" alt="PDF preview and convert actions"><figcaption>Preview, page status, and language</figcaption></figure>
+        <figure><img src="screenshots/android-languages.png" alt="Language menu"><figcaption>Language models bundled offline</figcaption></figure>
+        <figure><img src="screenshots/android-area.png" alt="Area OCR result in Arabic"><figcaption>Drag an area → text (Arabic)</figcaption></figure>
+      </div>
+      <figure class="wide">
+        <img src="screenshots/desktop.png" alt="SolutPDF desktop app on Linux">
+        <figcaption>Linux desktop app — same engine, lossless searchable PDF + TXT + CLI</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="wrap">
+      <h2>How it works</h2>
+      <p class="sub">One Kotlin engine runs on Android and desktop through ONNX Runtime. No Python, no network, no native SDKs to install.</p>
+      <ol class="steps">
+        <li><b>Probe &amp; audit.</b> <span>Embedded text of every page is inspected: character density, meaningful ratio, garbage ratio. Digital pages are kept, scanned or broken pages go to OCR.</span></li>
+        <li><b>Render.</b> <span>Only the pages that need it are rendered (Android PdfRenderer / PDFBox), one page at a time to keep phone memory low.</span></li>
+        <li><b>Orient.</b> <span>A tiny PP-LCNet classifier detects pages scanned sideways or upside down and rotates the OCR pass; boxes are mapped back afterwards.</span></li>
+        <li><b>Detect.</b> <span>PP-OCRv6 DBNet finds text lines; connected components → PCA oriented boxes → unclip.</span></li>
+        <li><b>Recognise.</b> <span>Each line is straightened, flipped if upside down, and decoded by a CTC recognition head (English/French, Arabic, CJK/50+), batched for speed.</span></li>
+        <li><b>Order &amp; heal.</b> <span>XY-cut builds the reading order. Pages with no text or low confidence are retried at higher resolution and flagged if still weak.</span></li>
+        <li><b>Output.</b> <span>UTF-8 TXT, or the original PDF with an invisible text layer (invisible rendering mode, horizontal scaling matched to each OCR box).</span></li>
+      </ol>
+      <div style="height:14px"></div>
+      <table>
+        <thead><tr><th>Inspired by</th><th>What SolutPDF takes from it</th></tr></thead>
+        <tbody>
+          <tr><td><b>pdfmux</b></td><td>Per-page router, quality audit, retry of weak pages with a stronger pass, review flags instead of silent drops</td></tr>
+          <tr><td><b>OCRmyPDF</b></td><td>Skip pages with real text, keep original pages, add only an aligned invisible text layer, page orientation</td></tr>
+          <tr><td><b>PaddleOCR</b></td><td>Detection → line classifier → CTC recognition pipeline and the official ONNX models (Apache-2.0)</td></tr>
+          <tr><td><b>MinerU</b></td><td>ONNX CPU inference, tiered effort profiles, reading-order handling for multi-column documents</td></tr>
+          <tr><td><b>Docling</b></td><td>Local page → lines → outputs document model; layout model and Markdown export are planned</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="download" style="padding-top:10px">
+    <div class="wrap">
+      <h2>Download</h2>
+      <p class="sub">Every file comes from the <a href="https://github.com/AbdellahBouarguan/solutpdf/releases/latest">latest GitHub release</a>. OCR models are bundled inside — no first-run download, no Internet permission.</p>
+      <table class="dl">
+        <thead><tr><th>Platform</th><th>File</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>Android 8+ (arm64)</td><td><a href="https://github.com/AbdellahBouarguan/solutpdf/releases/latest/download/SolutPDF-android-arm64.apk">SolutPDF-android-arm64.apk</a></td><td>~101 MB, signed release build, no Internet permission. Allow install from your browser or file manager when prompted.</td></tr>
+          <tr><td>Windows 10/11 x64</td><td><a href="https://github.com/AbdellahBouarguan/solutpdf/releases/latest/download/SolutPDF-windows-x64.zip">SolutPDF-windows-x64.zip</a><br><a href="https://github.com/AbdellahBouarguan/solutpdf/releases/latest/download/SolutPDF-windows-x64.msi">.msi installer</a> (if published)</td><td>Unzip and run <code>SolutPDF\SolutPDF.exe</code>. Bundled Java runtime.</td></tr>
+          <tr><td>Linux x64</td><td><a href="https://github.com/AbdellahBouarguan/solutpdf/releases/latest/download/SolutPDF-linux-x64.deb">SolutPDF-linux-x64.deb</a><br><a href="https://github.com/AbdellahBouarguan/solutpdf/releases/latest/download/SolutPDF-linux-x64.zip">SolutPDF-linux-x64.zip</a></td><td><code>sudo apt install ./SolutPDF-linux-x64.deb</code>, or unzip and run <code>SolutPDF/bin/SolutPDF</code>.</td></tr>
+          <tr><td>Checksums</td><td><a href="https://github.com/AbdellahBouarguan/solutpdf/releases/latest/download/SHA256SUMS.txt">SHA256SUMS.txt</a></td><td>Verify with <code>sha256sum -c SHA256SUMS.txt</code>.</td></tr>
+        </tbody>
+      </table>
+      <div style="height:14px"></div>
+      <div class="note"><b>Privacy:</b> SolutPDF has no network code at all. The Android build does not request the INTERNET permission; the desktop builds only open local files. Pages are processed in memory and saved only where you choose.</div>
+    </div>
+  </section>
+
+  <section id="build" style="padding-top:10px">
+    <div class="wrap">
+      <h2>Build from source</h2>
+      <p class="sub">JDK 21, Python 3 with PyYAML, curl, and for Android the Android SDK (platform 36).</p>
+<pre><code>git clone https://github.com/AbdellahBouarguan/solutpdf.git
+cd solutpdf
+python3 tools/fetch_models.py --core        # pinned ONNX models + dicts (~60 MB)
+
+./gradlew :core:test :desktop:test          # unit + end-to-end OCR tests
+./gradlew :desktop:run                      # desktop app
+./gradlew :desktop:cli --args="convert fixtures/scan_en.pdf --txt out.txt"
+./gradlew :desktop:createDistributable      # self-contained app image
+./gradlew :android:assembleRelease          # signed APK (needs keystore.properties)</code></pre>
+      <p class="meta" style="margin-top:12px">CLI: <code>convert in.pdf --txt out.txt</code>, <code>convert in.pdf --pdf out.pdf</code>, <code>info in.pdf</code>, <code>ocr-image img.png</code>, <code>ocr-area img.png --crop x,y,w,h</code> · <code>--lang latin|arabic|multi</code>.</p>
+    </div>
+  </section>
+
+  <section id="limits" style="padding-top:10px">
+    <div class="wrap">
+      <h2>Known limits (v0.1.0)</h2>
+      <div class="card">
+        <p>Tables and formulas are returned as plain lines — layout/Markdown export is next. The CJK/50+ model works for TXT, but the embedded invisible font has no CJK glyphs, so searchable-PDF layers cover Latin, Arabic, Greek and Cyrillic only. Handwriting is not supported. Encrypted PDFs are not supported yet. Windows builds are produced and unit-tested in CI but were not manually exercised in this release.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div><span class="pill">Apache-2.0</span><span class="pill">Kotlin</span><span class="pill">ONNX Runtime</span><span class="pill">PP-OCRv6</span></div>
+    <div><a href="https://github.com/AbdellahBouarguan/solutpdf">github.com/AbdellahBouarguan/solutpdf</a> · <a href="https://github.com/AbdellahBouarguan/solutpdf/blob/main/NOTICE">third-party notices</a> · © 2026 Abdellah Bouarguan</div>
+  </div>
+</footer>
+</body>
+</html>
