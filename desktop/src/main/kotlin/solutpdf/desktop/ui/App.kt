@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,6 +30,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -74,8 +79,6 @@ import solutpdf.desktop.ModelLocator
 import solutpdf.desktop.OutputKind
 import solutpdf.desktop.PdfBoxOps
 import java.awt.Desktop
-import java.awt.FileDialog
-import java.awt.Frame
 import java.awt.image.BufferedImage
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
@@ -125,7 +128,17 @@ private class UiState {
     var models by mutableStateOf<OcrModels?>(null)
     var modelsError by mutableStateOf<String?>(null)
     val cancelFlag = AtomicBoolean(false)
+
+    // In-app file dialog (robust on every desktop; AWT FileDialog is blank on some Linux setups)
+    var dialogKind by mutableStateOf<DialogKind?>(null)
+    var dialogDir by mutableStateOf<File?>(null)
+    var dialogEntries by mutableStateOf<List<File>>(emptyList())
+    var dialogName by mutableStateOf("")
+    var dialogPath by mutableStateOf("")
+    var dialogError by mutableStateOf<String?>(null)
 }
+
+private enum class DialogKind { OPEN, SAVE_TXT, SAVE_PDF }
 
 @Composable
 fun App(onExit: () -> Unit = { exitProcess(0) }) {
@@ -144,6 +157,7 @@ fun App(onExit: () -> Unit = { exitProcess(0) }) {
     Window(onCloseRequest = onExit, title = "SolutPDF — local PDF OCR", state = windowState) {
         MaterialTheme(colorScheme = LightColors) {
             Surface(Modifier.fillMaxSize(), color = Paper) {
+                Box(Modifier.fillMaxSize()) {
                 Row(Modifier.fillMaxSize().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     // ---------- Left / preview ----------
                     Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -151,9 +165,7 @@ fun App(onExit: () -> Unit = { exitProcess(0) }) {
                             Text("SolutPDF", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Ink)
                             Text("local · offline PDF → text", color = Muted, fontSize = 13.sp)
                             Spacer(Modifier.weight(1f))
-                            Button(onClick = {
-                                pickOpen(window)?.let { f -> state.openPdf(f, scope) }
-                            }, enabled = !state.busy) { Text("Open PDF…") }
+                            Button(onClick = { state.showDialog(DialogKind.OPEN) }, enabled = !state.busy) { Text("Open PDF…") }
                         }
 
                         val f = state.file
@@ -211,12 +223,12 @@ fun App(onExit: () -> Unit = { exitProcess(0) }) {
                         }
 
                         Button(
-                            onClick = { chooseAndConvert(state, scope, window, OutputKind.TXT) },
+                            onClick = { state.showDialog(DialogKind.SAVE_TXT) },
                             enabled = ready, modifier = Modifier.fillMaxWidth(),
                         ) { Text("Convert whole PDF → TXT") }
 
                         Button(
-                            onClick = { chooseAndConvert(state, scope, window, OutputKind.SEARCHABLE_PDF) },
+                            onClick = { state.showDialog(DialogKind.SAVE_PDF) },
                             enabled = ready, modifier = Modifier.fillMaxWidth(),
                         ) { Text("Convert whole PDF → searchable PDF") }
 
@@ -286,6 +298,113 @@ fun App(onExit: () -> Unit = { exitProcess(0) }) {
                                 Text(text.ifBlank { "(no text recognized)" }, fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = Ink)
                             }
                         }
+                    }
+
+                }
+                state.dialogKind?.let { kind ->
+                    FileDialogOverlay(state, kind, scope)
+                }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FileDialogOverlay(state: UiState, kind: DialogKind, scope: kotlinx.coroutines.CoroutineScope) {
+    Box(
+        Modifier.fillMaxSize().background(Color(0x99000000)).pointerInput(Unit) { },
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(color = Panel, shape = RoundedCornerShape(12.dp), tonalElevation = 4.dp, modifier = Modifier.widthIn(min = 520.dp, max = 640.dp).height(560.dp)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val title = when (kind) {
+                    DialogKind.OPEN -> "Open PDF"
+                    DialogKind.SAVE_TXT -> "Save text file"
+                    DialogKind.SAVE_PDF -> "Save searchable PDF"
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(title, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = Ink, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { state.dialogKind = null }) { Text("Cancel") }
+                }
+                val dir = state.dialogDir
+                Text(dir?.absolutePath ?: "", color = Muted, fontSize = 12.sp, maxLines = 1)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedButton(onClick = { dir?.parentFile?.let { state.setDialogDir(it) } }, enabled = dir?.parentFile != null) { Text("↑ Up") }
+                    OutlinedButton(onClick = { state.setDialogDir(homeDir()) }) { Text("Home") }
+                    OutlinedButton(onClick = { state.setDialogDir(File(homeDir(), "Downloads")) }) { Text("Downloads") }
+                    OutlinedButton(onClick = { state.setDialogDir(File(homeDir(), "Desktop")) }) { Text("Desktop") }
+                }
+                OutlinedTextField(
+                    value = state.dialogPath,
+                    onValueChange = { state.dialogPath = it },
+                    label = { Text(if (kind == DialogKind.OPEN) "File or folder path" else "Folder path") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedButton(onClick = {
+                        val f = File(state.dialogPath.trim().removeSurrounding("\""))
+                        when {
+                            f.isDirectory -> state.setDialogDir(f)
+                            kind == DialogKind.OPEN && f.isFile -> {
+                                state.dialogKind = null
+                                state.openPdf(f, scope)
+                            }
+                            else -> state.dialogError = "Not found: ${f.path}"
+                        }
+                    }) { Text("Go") }
+                    if (kind != DialogKind.OPEN) {
+                        OutlinedTextField(
+                            value = state.dialogName,
+                            onValueChange = { state.dialogName = it },
+                            label = { Text("File name") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+                state.dialogError?.let { Text(it, color = ErrorRed, fontSize = 12.sp) }
+                HorizontalDivider(color = Color(0xFFE6E1D8))
+                LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+                    items(state.dialogEntries, key = { it.absolutePath }) { entry ->
+                        val isDir = entry.isDirectory
+                        Row(
+                            Modifier.fillMaxWidth().clickable {
+                                if (isDir) {
+                                    state.setDialogDir(entry)
+                                } else if (kind == DialogKind.OPEN) {
+                                    if (entry.name.endsWith(".pdf", true)) {
+                                        state.dialogKind = null
+                                        if (state.file == null) state.openPdf(entry, scope) else state.reopenAndOpen(entry, scope)
+                                    } else {
+                                        state.dialogError = "Only PDF files can be opened here."
+                                    }
+                                } else {
+                                    state.dialogName = entry.name
+                                }
+                            }.padding(horizontal = 6.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(if (isDir) "▸  ${entry.name}/" else "     ${entry.name}", color = if (isDir) Ink else Muted, fontSize = 13.sp, fontWeight = if (isDir) FontWeight.SemiBold else FontWeight.Normal)
+                        }
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(Modifier.weight(1f))
+                    if (kind != DialogKind.OPEN) {
+                        Button(onClick = {
+                            val d = state.dialogDir ?: return@Button
+                            var name = state.dialogName.trim().ifBlank { "output" }
+                            val wantPdf = kind == DialogKind.SAVE_PDF
+                            if (wantPdf && !name.endsWith(".pdf", true)) name += ".pdf"
+                            if (!wantPdf && !name.endsWith(".txt", true)) name += ".txt"
+                            val output = File(d, name)
+                            state.dialogKind = null
+                            state.beginConvert(if (wantPdf) OutputKind.SEARCHABLE_PDF else OutputKind.TXT, output, scope)
+                        }) { Text(if (kind == DialogKind.SAVE_PDF) "Save PDF" else "Save TXT") }
+                    } else {
+                        Text("Double-click a folder to browse, click a PDF to open.", color = Muted, fontSize = 11.sp)
                     }
                 }
             }
@@ -468,53 +587,74 @@ private fun UiState.goTo(index: Int, scope: kotlinx.coroutines.CoroutineScope) {
     }
 }
 
-private fun chooseAndConvert(state: UiState, scope: kotlinx.coroutines.CoroutineScope, window: Frame, kind: OutputKind) {
-    val f = state.file ?: return
-    val models = state.models ?: return
-    val suggested = when (kind) {
-        OutputKind.TXT -> f.nameWithoutExtension + ".txt"
-        OutputKind.SEARCHABLE_PDF -> f.nameWithoutExtension + "-searchable.pdf"
-    }
-    val outDir = chooseSave(window, suggested) ?: return
-    val output = if (kind == OutputKind.SEARCHABLE_PDF && !outDir.name.endsWith(".pdf", true)) File(outDir.parentFile, outDir.name + ".pdf")
-    else if (kind == OutputKind.TXT && !outDir.name.endsWith(".txt", true)) File(outDir.parentFile, outDir.name + ".txt") else outDir
-    val lang = state.language
-    state.error = null
-    state.report = null
-    state.txtPreview = null
-    state.areaText = null
-    state.lastOutput = null
-    state.busy = true
-    state.progress = 0f
-    state.status = "Starting…"
-    state.cancelFlag.set(false)
+private fun homeDir(): File = File(System.getProperty("user.home") ?: ".")
+
+private fun UiState.showDialog(kind: DialogKind) {
+    dialogKind = kind
+    dialogError = null
+    val base = file?.parentFile?.takeIf { it.isDirectory }
+        ?: listOf(File(homeDir(), "Downloads"), File(homeDir(), "Desktop"), homeDir()).firstOrNull { it.isDirectory }
+        ?: homeDir()
+    setDialogDir(base)
+    val stem = file?.nameWithoutExtension ?: "document"
+    dialogName = if (kind == DialogKind.SAVE_PDF) "$stem-searchable.pdf" else "$stem.txt"
+}
+
+private fun UiState.setDialogDir(dir: File) {
+    val d = dir.takeIf { it.isDirectory } ?: dir.parentFile ?: homeDir()
+    dialogDir = d
+    dialogEntries = (d.listFiles() ?: emptyArray())
+        .filter { it.isDirectory || it.name.endsWith(".pdf", true) }
+        .sortedWith(compareBy({ !it.isDirectory }, { it.name.lowercase() }))
+        .take(500)
+    dialogPath = d.absolutePath
+    dialogError = null
+}
+
+private fun UiState.reopenAndOpen(entry: File, scope: kotlinx.coroutines.CoroutineScope) {
+    openPdf(entry, scope)
+}
+
+private fun UiState.beginConvert(kind: OutputKind, output: File, scope: kotlinx.coroutines.CoroutineScope) {
+    val f = file ?: return
+    val models = models ?: return
+    val lang = language
+    error = null
+    report = null
+    txtPreview = null
+    areaText = null
+    lastOutput = null
+    busy = true
+    progress = 0f
+    status = "Starting…"
+    cancelFlag.set(false)
     scope.launch {
         try {
-            val report = withContext(Dispatchers.IO) {
+            val rep = withContext(Dispatchers.IO) {
                 Converter.convert(
                     source = f, output = output, opts = ConvertOptions(kind, lang),
                     models = models, onProgress = { done, total, msg ->
                         SwingUtilities.invokeLater {
-                            state.progress = if (total == 0) 0f else (done.toFloat() / total).coerceIn(0f, 1f)
-                            state.status = msg
+                            progress = if (total == 0) 0f else (done.toFloat() / total).coerceIn(0f, 1f)
+                            status = msg
                         }
                     },
-                    isCancelled = { state.cancelFlag.get() },
+                    isCancelled = { cancelFlag.get() },
                 )
             }
-            state.report = report
-            state.lastOutput = output
-            state.status = "Done: ${output.name}"
+            report = rep
+            lastOutput = output
+            status = "Done: ${output.name}"
             if (kind == OutputKind.TXT) {
-                state.txtPreview = runCatching { output.readText(Charsets.UTF_8) }.getOrNull()
+                txtPreview = runCatching { output.readText(Charsets.UTF_8) }.getOrNull()
             }
         } catch (e: kotlinx.coroutines.CancellationException) {
-            state.status = "Cancelled"
+            status = "Cancelled"
         } catch (e: Exception) {
-            state.error = "Conversion failed: ${e.message ?: e.javaClass.simpleName}"
-            state.status = ""
+            error = "Conversion failed: ${e.message ?: e.javaClass.simpleName}"
+            status = ""
         } finally {
-            state.busy = false
+            busy = false
         }
     }
 }
@@ -562,24 +702,6 @@ private fun runAreaOcr(state: UiState, scope: kotlinx.coroutines.CoroutineScope)
             state.busy = false
         }
     }
-}
-
-private fun pickOpen(window: Frame): File? {
-    val d = FileDialog(window, "Open PDF", FileDialog.LOAD)
-    d.setFilenameFilter { _, name -> name.endsWith(".pdf", true) }
-    d.isVisible = true
-    val dir = d.directory ?: return null
-    val name = d.file ?: return null
-    return File(dir, name)
-}
-
-private fun chooseSave(window: Frame, suggested: String): File? {
-    val d = FileDialog(window, "Save as", FileDialog.SAVE)
-    d.file = suggested
-    d.isVisible = true
-    val dir = d.directory ?: return null
-    val name = d.file ?: return null
-    return File(dir, name)
 }
 
 private fun openInDesktop(f: File) {
