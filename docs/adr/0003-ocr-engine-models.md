@@ -60,3 +60,9 @@ Implementation details:
 - Adding a language = adding one `.onnx` + `.dict.txt` pair to `tools/fetch_models.py` and the
   bundled lists.
 - The searchable-PDF font (DejaVu) has no CJK glyphs, so CJK currently produces TXT only.
+- **Privacy enforcement**: `onnxruntime-android` merges `INTERNET`, `ACCESS_NETWORK_STATE` and a
+  telemetry `ContentProvider` into the APK manifest. `android/src/main/AndroidManifest.xml` removes
+  all three with `tools:node="remove"`. Verified with `aapt2 dump permissions` on the signed release
+  APK (only the AndroidX-generated `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` remains) and on the
+  installed package (`dumpsys package … | grep INTERNET` → 0 lines). OCR works normally without
+  them.
