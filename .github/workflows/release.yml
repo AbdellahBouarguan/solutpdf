@@ -1,0 +1,188 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    name: Android APK (arm64, signed)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --upgrade pyyaml
+      - name: Fetch OCR models (bundled in the APK)
+        run: python tools/fetch_models.py --core
+
+      - name: Restore release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p keystore
+          echo "$KEYSTORE_BASE64" | base64 -d > keystore/release.jks
+          cat > keystore.properties <<EOF
+          storeFile=keystore/release.jks
+          storePassword=$KEYSTORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          EOF
+          chmod 600 keystore.properties keystore/release.jks
+
+      - name: Build signed release APK
+        run: ./gradlew :android:assembleRelease --console=plain
+
+      - name: Verify and stage APK
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs android/build/outputs/apk/release/android-release.apk
+          mkdir -p dist
+          cp android/build/outputs/apk/release/android-release.apk dist/SolutPDF-android-arm64.apk
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: dist/SolutPDF-android-arm64.apk
+          if-no-files-found: error
+
+  linux:
+    name: Linux desktop (.deb + zip)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --upgrade pyyaml
+      - name: Fetch OCR models (bundled in the app)
+        run: python tools/fetch_models.py --core
+
+      - name: Install packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fakeroot dpkg-dev zip
+
+      - name: Build desktop app image and .deb
+        run: ./gradlew :desktop:createDistributable :desktop:packageDeb --console=plain
+
+      - name: Stage artifacts
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp desktop/build/compose/binaries/main/deb/*.deb dist/SolutPDF-linux-x64.deb
+          (cd desktop/build/compose/binaries/main/app && zip -qr - SolutPDF) > dist/SolutPDF-linux-x64.zip
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: |
+            dist/SolutPDF-linux-x64.deb
+            dist/SolutPDF-linux-x64.zip
+          if-no-files-found: error
+
+  windows:
+    name: Windows desktop (zip, MSI if WiX available)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --upgrade pyyaml
+      - name: Fetch OCR models (bundled in the app)
+        shell: bash
+        run: python tools/fetch_models.py --core
+
+      - name: Build Windows app image
+        shell: pwsh
+        run: ./gradlew.bat :desktop:createDistributable --console=plain
+
+      - name: Build MSI installer (optional — needs WiX)
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          choco install wixtoolset -y --no-progress
+          ./gradlew.bat :desktop:packageMsi --console=plain
+
+      - name: Stage artifacts
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Compress-Archive -Path "desktop/build/compose/binaries/main/app/SolutPDF/*" -DestinationPath "dist/SolutPDF-windows-x64.zip" -Force
+          $msi = Get-ChildItem -Path "desktop/build/compose/binaries/main/msi/*.msi" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($msi) { Copy-Item $msi.FullName "dist/SolutPDF-windows-x64.msi" }
+          Get-ChildItem dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            dist/SolutPDF-windows-x64.zip
+            dist/SolutPDF-windows-x64.msi
+          if-no-files-found: warn
+
+  release:
+    name: Publish GitHub release
+    needs: [android, linux, windows]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Checksums
+        working-directory: dist
+        run: |
+          ls -la
+          sha256sum SolutPDF-* > SHA256SUMS.txt || true
+          cat SHA256SUMS.txt
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/SolutPDF-android-arm64.apk
+            dist/SolutPDF-linux-x64.deb
+            dist/SolutPDF-linux-x64.zip
+            dist/SolutPDF-windows-x64.zip
+            dist/SolutPDF-windows-x64.msi
+            dist/SHA256SUMS.txt
