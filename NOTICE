@@ -1,0 +1,20 @@
+SolutPDF
+Copyright 2026 Abdellah Bouarguan
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+SolutPDF bundles or depends on the following third-party components:
+
+- PaddleOCR PP-OCR ONNX models (PP-OCRv6 small/tiny det+rec, PP-OCRv5 mobile
+  Latin / Arabic / English rec, PP-LCNet text-line orientation), Copyright
+  PaddlePaddle Authors, Apache License 2.0. Downloaded from
+  https://huggingface.co/PaddlePaddle by tools/fetch_models.py (pinned by SHA-256).
+- ONNX Runtime, Copyright Microsoft Corporation, MIT License.
+- Apache PDFBox and PdfBox-Android (Tom Roush), Apache License 2.0.
+- Jetpack Compose / Compose Multiplatform and Kotlin, Apache License 2.0.
+- DejaVu Sans font (embedded for the invisible PDF text layer), DejaVu Fonts
+  License (Bitstream Vera / Arev, permissive); see
+  core/src/main/resources/solutpdf/DejaVuSans.LICENSE.txt.
+
+Pipeline ideas are inspired by pdfmux (MIT), OCRmyPDF (MPL-2.0), Docling (MIT),
+MinerU and PaddleOCR (Apache-2.0). No source code from those projects is copied.

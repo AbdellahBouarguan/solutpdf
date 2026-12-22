@@ -1,0 +1,22 @@
+# Gradle / Kotlin
+.gradle/
+build/
+**/build/
+.kotlin/
+local.properties
+*.iml
+.idea/
+
+# Downloaded model packs (fetched by tools/fetch_models.py, pinned by SHA-256)
+/models/
+
+# Signing material — never commit
+*.jks
+*.keystore
+keystore.properties
+
+# Local scratch
+/tmp/
+/out/
+*.log
+.DS_Store
