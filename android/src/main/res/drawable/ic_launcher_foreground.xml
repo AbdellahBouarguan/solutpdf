@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- sheet of paper -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M36,26 L62,26 L74,38 L74,82 L36,82 Z" />
+    <path
+        android:fillColor="#D9E9E4"
+        android:pathData="M62,26 L74,38 L62,38 Z" />
+    <!-- scanned image block -->
+    <path
+        android:fillColor="#0F6E5C"
+        android:pathData="M42,44 L68,44 L68,52 L42,52 Z" />
+    <!-- three text lines -->
+    <path
+        android:fillColor="#0F6E5C"
+        android:pathData="M42,58 L68,58 L68,61.5 L42,61.5 Z" />
+    <path
+        android:fillColor="#0F6E5C"
+        android:pathData="M42,65 L68,65 L68,68.5 L42,68.5 Z" />
+    <path
+        android:fillColor="#0F6E5C"
+        android:pathData="M42,72 L60,72 L60,75.5 L42,75.5 Z" />
+</vector>
